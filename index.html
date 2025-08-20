@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feierabend Timer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            position: relative;
+        }
+        #timer-container {
+            background-color: #3498db;
+            color: white;
+            width: 1900px;
+            height: 900px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            font-size: 300px;
+        }
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #fff;
+            opacity: 0.7;<
+            animation: confetti-fall 3s linear infinite;
+            z-index: 2; /* Ensure confetti is on top */
+        }
+        @keyframes confetti-fall {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            100% {
+                transform: translate(calc(var(--x) * cos(var(--angle))), calc(var(--y) * sin(var(--angle)))) rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="timer-container">
+        <div id="timer">--:--:--</div>
+    </div>
+    <div id="confetti-container"></div>
+    
+    <script>
+        const WORK_START_HOUR = 8;
+        const LUNCH_START_HOUR = 12;
+        const LUNCH_END_HOUR = 13;
+        const WORK_END_HOUR = 17;
+        const WEEKEND_START_DAY = 6;
+        const WEEKEND_END_DAY = 0;
+
+        function getNextTargetTime() {
+            let now = new Date();
+            let target = new Date(now);
+
+            if (now.getDay() >= 1 && now.getDay() <= 4) { // Montag bis Donnerstag
+                if (now.getHours() < WORK_START_HOUR) {
+                    target.setHours(WORK_START_HOUR, 0, 0, 0);
+                } else if (now.getHours() < LUNCH_START_HOUR) {
+                    target.setHours(LUNCH_START_HOUR, 0, 0, 0);
+                } else if (now.getHours() < LUNCH_END_HOUR) {
+                    target.setHours(LUNCH_END_HOUR, 0, 0, 0);
+                } else if (now.getHours() < WORK_END_HOUR) {
+                    target.setHours(WORK_END_HOUR, 0, 0, 0);
+                } else {
+                    target.setDate(now.getDate() + 1);
+                    target.setHours(WORK_START_HOUR, 0, 0, 0);
+                }
+            } else if (now.getDay() === 5) { // Freitag
+                if (now.getHours() < WORK_START_HOUR) {
+                    target.setHours(WORK_START_HOUR, 0, 0, 0);
+                } else if (now.getHours() < LUNCH_START_HOUR) {
+                    target.setHours(LUNCH_START_HOUR, 0, 0, 0);
+                } else if (now.getHours() < LUNCH_END_HOUR) {
+                    target.setHours(LUNCH_END_HOUR, 0, 0, 0);
+                } else if (now.getHours() < WORK_END_HOUR) {
+                    target.setHours(WORK_END_HOUR, 0, 0, 0);
+                } else {
+                    target.setDate(now.getDate() + (8 - now.getDay()));
+                    target.setHours(WORK_START_HOUR, 0, 0, 0);
+                }
+            } else { // Wochenende
+                target.setDate(now.getDate() + (8 - now.getDay()));
+                target.setHours(WORK_START_HOUR, 0, 0, 0);
+            } 
+            return target;
+        }
+
+        function createConfetti() {
+            const confettiContainer = document.getElementById('confetti-container');
+            for (let i = 0; i < 300; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = '50%';
+                confetti.style.top = '50%';
+                confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                confetti.style.setProperty('--x', `${Math.random() * 100}vw`);
+                confetti.style.setProperty('--y', `${Math.random() * 100}vh`);
+                confetti.style.setProperty('--angle', `${Math.random() * 360}deg`);
+                confettiContainer.appendChild(confetti);
+            }
+        }
+
+        function clearConfetti() {
+            const confettiContainer = document.getElementById('confetti-container');
+            confettiContainer.innerHTML = '';
+        }
+
+        function updateTimer() {
+            let now = new Date();
+            let targetTime = getNextTargetTime();
+            let diff = targetTime - now;
+
+            let hours = Math.floor(diff / (1000 * 60 * 60));
+            let minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            let seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById("timer").textContent =
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            if ((now.getHours() >= LUNCH_START_HOUR && now.getHours() < LUNCH_END_HOUR) || now.getHours() >= WORK_END_HOUR || now.getDay() === WEEKEND_START_DAY || now.getDay() === WEEKEND_END_DAY) {
+                startConfetti();
+                changeBackgroundColor("green");
+            } else {
+                clearConfetti();
+                changeBackgroundColor("#3498db");
+            }
+        }
+
+        function changeBackgroundColor(color) {
+            document.getElementById("timer-container").style.backgroundColor = color;
+        }
+
+        function startConfetti() {
+            createConfetti();
+            setTimeout(clearConfetti, 5000);
+        }
+
+        setInterval(updateTimer, 1000);
+    </script>
+</body>
+</html>
